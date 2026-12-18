@@ -1,0 +1,43 @@
+name: Build Winlator MediaTek APK9
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/**"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar NDK, CMake y plataforma
+        run: |
+          sdkmanager --install "ndk;24.0.8215888" "cmake;3.22.1" \
+            "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Clonar Winlator
+        run: git clone --depth 1 https://github.com/brunodev85/winlator-app.git winlator-app
+
+      - name: Aplicar parches MediaTek
+        run: python3 patches/apply_mediatek.py winlator-app
+
+      - name: Compilar APK
+        working-directory: winlator-app
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winlator-mediatek-apk
+          path: winlator-app/app/build/outputs/apk/debug/*.apk
